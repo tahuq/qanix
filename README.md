@@ -1,94 +1,87 @@
 # qanix
 
-A tiny Python checker: escape seqs for INI and config files, readable in one sitting.
+qanix exists because type case on media types kept going wrong in our scripts.
 
-Escape seqs checks for INI and config files (python, single file, no dependencies)
-
+Type case checks for media types (typescript, single file, no dependencies)
 
 ## Documentation
 
-- [Usage guide](./USAGE.md): commands, flags and exit codes
-- [Design notes](./DESIGN.md): scope and the decisions behind the output format
-- [FAQ](./FAQ.md): common questions about escape seqs
-- [Changelog](./CHANGELOG.md): what changed in each release
-- [Examples](./EXAMPLES.md): sample inputs and the reports they produce
-- [Releases](https://github.com/tahuq/qanix/releases) and [wiki](https://github.com/tahuq/qanix/wiki)
-
-## The problem
-
-What goes wrong in practice: inline comments after a value are part of the value for some parsers; and separately, section names may or may not be case-sensitive.
-
-## Setup
-
-```sh
-pip install git+https://github.com/tahuq/qanix
-```
-
-Zero dependencies; requires Python 3.10 or newer.
+- [Usage](./USAGE.md)
+- [Design](./DESIGN.md)
 
 ## Quick start
 
 ```sh
-python -m qanix sample.ini
+npx qanix sample.mime
 ```
 
 From code:
 
-```python
-from main import run
+```ts
+import { run } from "./index";
 
-code = run(["--stop", "sample.ini"])
-raise SystemExit(code)
+process.exitCode = run(["--stop", "sample.mime"]);
 ```
 
 Returns 0 if nothing was found, 1 if any check failed, 2 if the input could not be read.
+
+## The problem
+
+Application/octet-stream is the safe default for unknown binary data. That alone justifies a check. Add the fact that parameters like charset are part of the media type and change its meaning.
+
+## Setup
+
+```sh
+npm install github:tahuq/qanix
+```
+
+Zero dependencies; requires Node 20 or newer.
+
+## Checks
+
+- Type and subtype are case-insensitive, parameter values may not be.
+- File extensions map to types differently across operating systems.
+- Browsers sniff content and may ignore a declared type unless nosniff is set.
 
 ## Command-line options
 
 | Option | Effect |
 |---|---|
-| `--stop` | halt after the first failing check |
+| `--first N` | check only the first N types |
 | `--no-output` | only the exit status matters |
 | `--apply` | write fixes to a new file |
 | `--from-stdin` | take input on standard input |
 | `--json` | emit a JSON array of findings |
 
-## Checks
+## Not supported
 
-- Repeated keys either override, append or raise, depending on the library.
-- Keys outside any section are accepted by some parsers and rejected by others.
-- There is no INI standard; every parser picks its own comment and escape rules.
+Pathological inputs may be slow; correctness wins.
 
 ## Common questions
-
-**Does it touch the original INI and config files?**
-Never. Fixes, if requested, go to a new file.
 
 **Same input, same output?**
 Yes, byte for byte.
 
+**Large inputs?**
+It reads types incrementally, so memory use stays low.
 
-## Not supported
-
-Regional variants are recognised but not normalised.
 
 ## Reporting issues
 
-Open an issue with the smallest setting that shows the problem.
+Please paste the exact input; most bugs are edge cases.
 
 ## Reference
 
-Inline comments after a value are part of the value for some parsers. Section names may or may not be case-sensitive. Repeated keys either override, append or raise, depending on the library. Keys outside any section are accepted by some parsers and rejected by others. There is no INI standard; every parser picks its own comment and escape rules. Line continuation with leading whitespace is a Python configparser feature.
+Application/octet-stream is the safe default for unknown binary data. Parameters like charset are part of the media type and change its meaning. Type and subtype are case-insensitive, parameter values may not be. File extensions map to types differently across operating systems. Browsers sniff content and may ignore a declared type unless nosniff is set. Multipart boundaries must not appear inside any part body.
 
 ## Example run
 
 ```
-[OK] qanix setting=1 inline comments after a value are part of the value for some
-[OK] qanix setting=2 section names may or may not be case-sensitive
-[FIXABLE] qanix setting=3 repeated keys either override, append or raise, depending on
-[WARN] qanix setting=4 keys outside any section are accepted by some parsers and re
-[OK] qanix setting=5 there is no INI standard; every parser picks its own comment
-[FIXABLE] qanix setting=6 line continuation with leading whitespace is a Python config
+[WARN] qanix type=1 application/octet-stream is the safe default for unknown bin
+[WARN] qanix type=2 parameters like charset are part of the media type and chang
+[OK] qanix type=3 type and subtype are case-insensitive, parameter values may 
+[FIXABLE] qanix type=4 file extensions map to types differently across operating sy
+[OK] qanix type=5 browsers sniff content and may ignore a declared type unless
 ```
 
 ## How it is tested
@@ -97,8 +90,8 @@ Tests run every check against small inputs and compare the result with a golden 
 
 ## Principles
 
-Stable ordering of results. Unclear input is flagged rather than interpreted. Results on stdout, errors on stderr.
+Unclear input is flagged rather than interpreted. Everything is a command-line option. Results on stdout, errors on stderr.
 
 ## Releases
 
-- 0.1.0 published as a GitHub release.
+- No release yet.
